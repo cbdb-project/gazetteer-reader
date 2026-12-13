@@ -32,20 +32,20 @@
   <main id="main">
     <section class="intro" id="intro" hidden>
       <h1>方志閱讀</h1>
-      <p>輸入章節編號開始閱讀。Enter a chapter number to start reading.</p>
+      <p>輸入章節編號開始閱讀。Enter a section number to start reading.</p>
       <form id="goto" class="goto">
-        <input id="goto-id" inputmode="numeric" pattern="[0-9]{1,19}" required placeholder="例如 173" aria-label="章節編號 Chapter number">
+        <input id="goto-id" inputmode="numeric" pattern="[0-9]{1,19}" required placeholder="例如 173" aria-label="章節編號 Section number">
         <button type="submit">閱讀</button>
       </form>
     </section>
 
-    <article id="chapter" hidden>
+    <article id="section" hidden>
       <nav class="crumbs" id="crumbs" aria-label="所在位置 Location"></nav>
       <h1 id="title"></h1>
       <div class="meta" id="meta"></div>
 
       <div class="findbar">
-        <input id="find" type="search" placeholder="在本章查找 Find in chapter" aria-label="在本章查找 Find in chapter">
+        <input id="find" type="search" placeholder="在本節查找 Find in section" aria-label="在本節查找 Find in section">
         <span id="find-count" class="muted" aria-live="polite"></span>
         <button type="button" id="find-prev" title="上一處 Previous">↑</button>
         <button type="button" id="find-next" title="下一處 Next">↓</button>
@@ -57,7 +57,7 @@
       <div id="status" class="status" aria-live="polite"></div>
       <button type="button" id="more" class="more" hidden>載入更多頁</button>
 
-      <nav class="pager" aria-label="章節導覽 Chapter navigation">
+      <nav class="pager" aria-label="章節導覽 Section navigation">
         <a id="prev" class="prev" hidden></a>
         <a id="next" class="next" hidden></a>
       </nav>

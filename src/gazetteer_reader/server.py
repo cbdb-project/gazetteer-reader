@@ -12,11 +12,11 @@ directory, which never overrides variables that are already set):
 
 Routes (all except /healthz need the credentials):
 
-    GET /?chapter=<id>                     the reader
+    GET /?section=<id>                     the reader
     GET /static/<file>                     its CSS and JavaScript
-    GET /api/chapters/<id>                 chapter, its book, path, page range, previous/next chapter
-    GET /api/chapters/<id>/pages           page text; ?offset=0&limit=20 (limit <= 50)
-    GET /api/books/<id>/chapters           the book's table of contents
+    GET /api/sections/<id>                 section, its book, path, page range, previous/next section
+    GET /api/sections/<id>/pages           page text; ?offset=0&limit=20 (limit <= 50)
+    GET /api/books/<id>/sections           the book's table of contents
     GET /healthz                           liveness, no credentials
 """
 from __future__ import annotations
@@ -47,9 +47,9 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "X-Robots-Tag": "noindex, nofollow",
 }
-R_CHAPTER = re.compile(r"^/api/chapters/(\d{1,19})$")
-R_PAGES = re.compile(r"^/api/chapters/(\d{1,19})/pages$")
-R_BOOK = re.compile(r"^/api/books/([0-9A-Za-z_-]{1,64})/chapters$")
+R_SECTION = re.compile(r"^/api/sections/(\d{1,19})$")
+R_PAGES = re.compile(r"^/api/sections/(\d{1,19})/pages$")
+R_BOOK = re.compile(r"^/api/books/([0-9A-Za-z_-]{1,64})/sections$")
 
 
 def load_dotenv(path: str = ".env") -> None:
@@ -186,18 +186,18 @@ def make_handler(app: App):
                 return self._static("index.html")
             if path.startswith("/static/"):
                 return self._static(path[len("/static/"):])
-            if m := R_CHAPTER.match(path):
+            if m := R_SECTION.match(path):
                 cid = self._cid(m.group(1))
-                ch = app.store.chapter(cid)
-                return self._json(200, ch) if ch else self._error(404, "not_found", "No such chapter.")
+                ch = app.store.section(cid)
+                return self._json(200, ch) if ch else self._error(404, "not_found", "No such section.")
             if m := R_PAGES.match(path):
                 cid = self._cid(m.group(1))
-                pages = app.store.chapter_pages(cid, _int(params, "offset", 0, 0, 10**6),
+                pages = app.store.section_pages(cid, _int(params, "offset", 0, 0, 10**6),
                                                 _int(params, "limit", 20, 1, 50))
                 return self._json(200, {"pages": pages}) if pages is not None else \
-                    self._error(404, "not_found", "No such chapter.")
+                    self._error(404, "not_found", "No such section.")
             if m := R_BOOK.match(path):
-                toc = app.store.book_chapters(m.group(1))
+                toc = app.store.book_sections(m.group(1))
                 return self._json(200, toc) if toc else self._error(404, "not_found", "No such book.")
             return self._error(404, "not_found", "Not found.")
 
@@ -205,7 +205,7 @@ def make_handler(app: App):
         def _cid(raw: str) -> int:
             cid = int(raw)
             if cid > MAX_ID:
-                raise ValueError("chapter")
+                raise ValueError("section")
             return cid
 
         def _static(self, name: str):

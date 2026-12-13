@@ -5,7 +5,7 @@
 #   READER_HOST=0.0.0.0
 #   READER_PORT=...
 [Unit]
-Description=Gazetteer Reader (chapter reader over a read-only SQLite store)
+Description=Gazetteer Reader (section reader over a read-only SQLite store)
 After=network.target
 
 [Service]

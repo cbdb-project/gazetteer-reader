@@ -3,10 +3,10 @@
 
 const $ = (id) => document.getElementById(id);
 const BATCH = 20;
-const ID_RE = /^\d{1,19}$/;            // chapter ids can exceed 2^53: always strings
+const ID_RE = /^\d{1,19}$/;            // section ids can exceed 2^53: always strings
 const SPACE_RE = /[ 　\t]+/g;      // layout spaces in the source text
 
-const state = { chapter: null, pages: [], done: false, loading: false, token: 0,
+const state = { section: null, pages: [], done: false, loading: false, token: 0,
                 toc: { bookId: null, items: null }, marks: [], markAt: -1 };
 const prefs = Object.assign({ mode: "h", font: 20, compact: false, theme: null },
   JSON.parse(localStorage.getItem("reader-prefs") || "{}"));
@@ -47,7 +47,7 @@ function pageRange(p) {
   return p.last != null && p.last !== p.first ? `第 ${p.first}–${p.last} 頁` : `第 ${p.first} 頁`;
 }
 
-function chapterHref(id) { return `?chapter=${encodeURIComponent(id)}`; }
+function sectionHref(id) { return `?section=${encodeURIComponent(id)}`; }
 
 // ---------------------------------------------------------------- preferences
 
@@ -110,11 +110,11 @@ function renderHeader(ch) {
   chip(`章節 ${ch.id}`, true);
   document.title = `${ch.title} · ${ch.book.title} · 方志閱讀`;
 
-  for (const [key, label] of [["prev", "上一章"], ["next", "下一章"]]) {
+  for (const [key, label] of [["prev", "上一節"], ["next", "下一節"]]) {
     const a = $(key), c = ch[key];
     a.hidden = !c;
     if (!c) continue;
-    a.href = chapterHref(c.id);
+    a.href = sectionHref(c.id);
     a.dataset.id = c.id;
     a.replaceChildren(el("small", null, label + (c.page != null ? ` · 第 ${c.page} 頁` : "")), document.createTextNode(c.title || c.id));
   }
@@ -122,21 +122,21 @@ function renderHeader(ch) {
 
 // ---------------------------------------------------------------- loading
 
-async function loadChapter(id, { push = false } = {}) {
+async function loadSection(id, { push = false } = {}) {
   if (!ID_RE.test(id)) return showIntro(id ? "章節編號應為數字。" : "");
   const token = ++state.token;
-  Object.assign(state, { chapter: null, pages: [], done: false, loading: false });
+  Object.assign(state, { section: null, pages: [], done: false, loading: false });
   $("error").hidden = true;
   $("intro").hidden = true;
   $("status").textContent = "載入中…";
-  if (push) history.pushState({ id }, "", chapterHref(id));
+  if (push) history.pushState({ id }, "", sectionHref(id));
   try {
-    const ch = await getJSON(`/api/chapters/${id}`);
+    const ch = await getJSON(`/api/sections/${id}`);
     if (token !== state.token) return;
-    state.chapter = ch;
+    state.section = ch;
     renderHeader(ch);
     $("text").replaceChildren();
-    $("chapter").hidden = false;
+    $("section").hidden = false;
     window.scrollTo(0, 0);
     if (ch.pages.count === 0) {
       state.done = true;
@@ -148,19 +148,19 @@ async function loadChapter(id, { push = false } = {}) {
     if (!$("toc").hidden) openToc();
   } catch (e) {
     if (token !== state.token) return;
-    $("chapter").hidden = true;
+    $("section").hidden = true;
     showError(e.status === 404 ? `找不到章節 ${id}。` : `載入失敗：${e.message}`);
   }
 }
 
 async function loadMore() {
-  const ch = state.chapter;
+  const ch = state.section;
   if (!ch || state.done || state.loading) return;
   state.loading = true;
   const token = state.token;
   $("status").textContent = "載入中…";
   try {
-    const { pages } = await getJSON(`/api/chapters/${ch.id}/pages?offset=${state.pages.length}&limit=${BATCH}`);
+    const { pages } = await getJSON(`/api/sections/${ch.id}/pages?offset=${state.pages.length}&limit=${BATCH}`);
     if (token !== state.token) return;
     state.pages.push(...pages);
     const text = $("text");
@@ -177,7 +177,7 @@ async function loadMore() {
 }
 
 function showIntro(msg) {
-  $("chapter").hidden = true;
+  $("section").hidden = true;
   $("intro").hidden = false;
   $("status").textContent = "";
   if (msg) showError(msg); else $("error").hidden = true;
@@ -250,7 +250,7 @@ function step(dir) {
 // ---------------------------------------------------------------- contents
 
 async function openToc() {
-  const ch = state.chapter;
+  const ch = state.section;
   if (!ch) return;
   $("toc").hidden = false;
   $("scrim").hidden = false;
@@ -258,8 +258,8 @@ async function openToc() {
   if (state.toc.bookId !== ch.book.id) {
     $("toc-list").replaceChildren(el("li", "muted", "載入中…"));
     try {
-      const data = await getJSON(`/api/books/${encodeURIComponent(ch.book.id)}/chapters`);
-      state.toc = { bookId: ch.book.id, items: data.chapters };
+      const data = await getJSON(`/api/books/${encodeURIComponent(ch.book.id)}/sections`);
+      state.toc = { bookId: ch.book.id, items: data.sections };
     } catch (e) {
       $("toc-list").replaceChildren(el("li", "muted", `載入失敗：${e.message}`));
       return;
@@ -270,14 +270,14 @@ async function openToc() {
 
 function renderToc() {
   const f = $("toc-filter").value.trim();
-  const cur = state.chapter && state.chapter.id;
+  const cur = state.section && state.section.id;
   const items = state.toc.items || [];
   const frag = document.createDocumentFragment();
   let current = null;
   for (const c of items) {
     if (f && !(c.title || "").includes(f)) continue;
     const a = el("a");
-    a.href = chapterHref(c.id);
+    a.href = sectionHref(c.id);
     a.dataset.id = c.id;
     a.style.paddingLeft = `${14 + Math.min(c.depth, 4) * 14}px`;
     a.append(el("span", null, c.title || c.id));
@@ -299,7 +299,7 @@ function closeToc() {
 // ---------------------------------------------------------------- citation
 
 function citation() {
-  const ch = state.chapter;
+  const ch = state.section;
   const b = ch.book;
   const path = ch.path[0] === b.title ? ch.path.slice(1) : ch.path;
   const parts = [`《${b.title}》`];
@@ -332,7 +332,7 @@ function navigate(e) {
   if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
   e.preventDefault();
   closeToc();
-  loadChapter(a.dataset.id, { push: true });
+  loadSection(a.dataset.id, { push: true });
 }
 
 function init() {
@@ -362,25 +362,25 @@ function init() {
   $("toc-filter").addEventListener("input", renderToc);
   document.addEventListener("click", navigate);
 
-  $("goto").addEventListener("submit", (e) => { e.preventDefault(); loadChapter($("goto-id").value.trim(), { push: true }); });
+  $("goto").addEventListener("submit", (e) => { e.preventDefault(); loadSection($("goto-id").value.trim(), { push: true }); });
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === "Escape") return closeToc();
     if (e.key === "/") { e.preventDefault(); return $("find").focus(); }
-    const ch = state.chapter;
+    const ch = state.section;
     if (!ch || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     // Horizontal text reads left to right; vertical text reads right to left.
     const forward = (e.key === "ArrowRight") !== (prefs.mode === "v");
     const target = forward ? ch.next : ch.prev;
-    if (target) loadChapter(target.id, { push: true });
+    if (target) loadSection(target.id, { push: true });
   });
   window.addEventListener("popstate", () => route());
   route();
 }
 
 function route() {
-  const id = new URLSearchParams(location.search).get("chapter");
-  if (id) loadChapter(id.trim()); else showIntro("");
+  const id = new URLSearchParams(location.search).get("section");
+  if (id) loadSection(id.trim()); else showIntro("");
 }
 
 init();

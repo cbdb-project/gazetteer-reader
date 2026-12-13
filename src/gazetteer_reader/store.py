@@ -3,14 +3,14 @@
 The store holds three tables (the format written by ``fulltext-search-api import``):
 
     books(book_id, title, author, period, year, edition, total_page, extra_text, extra)
-    sections(id, book_id, title, start_page, end_page, level)     -- one row per chapter
+    sections(id, book_id, title, start_page, end_page, level)     -- one row per section
     pages(id, book_id, page_no, text)                              -- one row per page
 
-Inside this project the rows of ``sections`` are called *chapters*. A chapter covers the pages
+A section (table-of-contents entry) covers the pages
 ``start_page..end_page`` of its book. Page numbers in the store are corpus-wide; readers see
 1-based page numbers inside the book (``local = page_no - first_page_no_of_book + 1``).
 
-Chapter ids can exceed 2**53, so every id leaves this module as a string.
+Section ids can exceed 2**53, so every id leaves this module as a string.
 """
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ class Store:
     def _bounds(con, book_id: str) -> tuple[int | None, int | None]:
         return tuple(con.execute("SELECT MIN(page_no), MAX(page_no) FROM pages WHERE book_id=?", (book_id,)).fetchone())
 
-    # -- chapters ----------------------------------------------------------------------------
+    # -- sections ----------------------------------------------------------------------------
 
     @staticmethod
     def _brief(r, bounds: tuple[int | None, int | None]) -> dict[str, Any]:
@@ -93,7 +93,7 @@ class Store:
             d["page"] = r["start_page"] - base + 1
         return d
 
-    def chapter(self, cid: int) -> dict[str, Any] | None:
+    def section(self, cid: int) -> dict[str, Any] | None:
         con = self._con()
         r = con.execute("SELECT id, book_id, title, start_page, end_page, level FROM sections WHERE id=?",
                         (cid,)).fetchone()
@@ -127,7 +127,7 @@ class Store:
             out["pages"].update({"first": first - base + 1, "last": last - base + 1})
         return out
 
-    def chapter_pages(self, cid: int, offset: int, limit: int) -> list[dict[str, Any]] | None:
+    def section_pages(self, cid: int, offset: int, limit: int) -> list[dict[str, Any]] | None:
         con = self._con()
         r = con.execute("SELECT book_id, start_page, end_page FROM sections WHERE id=?", (cid,)).fetchone()
         if r is None:
@@ -140,7 +140,7 @@ class Store:
                            "ORDER BY page_no LIMIT ? OFFSET ?", (bid, s, e, limit, offset)).fetchall()
         return [{"page": x["page_no"] - base + 1, "text": x["text"]} for x in rows]
 
-    def book_chapters(self, book_id: str) -> dict[str, Any] | None:
+    def book_sections(self, book_id: str) -> dict[str, Any] | None:
         con = self._con()
         book = self._book(con, book_id)
         if book is None:
@@ -148,4 +148,4 @@ class Store:
         bounds = self._bounds(con, book_id)
         rows = con.execute("SELECT id, title, start_page FROM sections WHERE book_id=? "
                            "ORDER BY start_page IS NULL, start_page, id", (book_id,)).fetchall()
-        return {"book": book, "chapters": [self._brief(x, bounds) for x in rows]}
+        return {"book": book, "sections": [self._brief(x, bounds) for x in rows]}

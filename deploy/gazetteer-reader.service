@@ -1,0 +1,28 @@
+# Example systemd unit. Credentials and settings live in /etc/gazetteer-reader/env (not in this file):
+#   READER_STORE=/var/lib/<...>/gazetteers.sqlite
+#   READER_USER=...
+#   READER_PASSWORD=...
+#   READER_HOST=0.0.0.0
+#   READER_PORT=...
+[Unit]
+Description=Gazetteer Reader (chapter reader over a read-only SQLite store)
+After=network.target
+
+[Service]
+User=reader
+Group=reader
+EnvironmentFile=/etc/gazetteer-reader/env
+ExecStart=/opt/gazetteer-reader/bin/gazetteer-reader
+Restart=on-failure
+MemoryMax=200M
+CPUWeight=50
+Nice=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadOnlyPaths=/
+
+[Install]
+WantedBy=multi-user.target

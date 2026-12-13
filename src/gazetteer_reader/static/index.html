@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>方志閱讀 · Gazetteer Reader</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <button class="icon" id="toc-open" type="button" aria-label="目錄 Contents" title="目錄 Contents">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    </button>
+    <div class="brand">方志閱讀<span>Gazetteer Reader</span></div>
+    <div class="tools" role="toolbar" aria-label="閱讀設定 Reading options">
+      <div class="seg" role="group" aria-label="排版 Layout">
+        <button type="button" id="mode-h" aria-pressed="true" title="橫排 Horizontal">橫</button>
+        <button type="button" id="mode-v" aria-pressed="false" title="直排 Vertical">直</button>
+      </div>
+      <div class="seg" role="group" aria-label="字號 Font size">
+        <button type="button" id="font-down" title="縮小字號 Smaller">A−</button>
+        <button type="button" id="font-up" title="放大字號 Larger">A＋</button>
+      </div>
+      <button type="button" class="toggle" id="compact" aria-pressed="false"
+              title="去掉原文中表示空缺與版面的空白 Remove layout spaces">緊排</button>
+      <button type="button" class="toggle" id="theme" aria-pressed="false" title="深色 Dark">夜</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="intro" id="intro" hidden>
+      <h1>方志閱讀</h1>
+      <p>輸入章節編號開始閱讀。Enter a chapter number to start reading.</p>
+      <form id="goto" class="goto">
+        <input id="goto-id" inputmode="numeric" pattern="[0-9]{1,19}" required placeholder="例如 173" aria-label="章節編號 Chapter number">
+        <button type="submit">閱讀</button>
+      </form>
+    </section>
+
+    <article id="chapter" hidden>
+      <nav class="crumbs" id="crumbs" aria-label="所在位置 Location"></nav>
+      <h1 id="title"></h1>
+      <div class="meta" id="meta"></div>
+
+      <div class="findbar">
+        <input id="find" type="search" placeholder="在本章查找 Find in chapter" aria-label="在本章查找 Find in chapter">
+        <span id="find-count" class="muted" aria-live="polite"></span>
+        <button type="button" id="find-prev" title="上一處 Previous">↑</button>
+        <button type="button" id="find-next" title="下一處 Next">↓</button>
+        <span class="spacer"></span>
+        <button type="button" id="cite" title="複製引用 Copy citation">複製引用</button>
+      </div>
+
+      <div id="text" class="text"></div>
+      <div id="status" class="status" aria-live="polite"></div>
+      <button type="button" id="more" class="more" hidden>載入更多頁</button>
+
+      <nav class="pager" aria-label="章節導覽 Chapter navigation">
+        <a id="prev" class="prev" hidden></a>
+        <a id="next" class="next" hidden></a>
+      </nav>
+    </article>
+
+    <p id="error" class="error" role="alert" hidden></p>
+  </main>
+
+  <aside id="toc" class="toc" aria-label="目錄 Contents" hidden>
+    <div class="toc-head">
+      <strong id="toc-title">目錄</strong>
+      <input id="toc-filter" type="search" placeholder="篩選 Filter" aria-label="篩選目錄 Filter contents">
+      <button class="icon" id="toc-close" type="button" aria-label="關閉 Close">✕</button>
+    </div>
+    <ol id="toc-list"></ol>
+  </aside>
+  <div id="scrim" class="scrim" hidden></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

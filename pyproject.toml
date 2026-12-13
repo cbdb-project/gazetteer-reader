@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gazetteer-reader"
 version = "0.1.0"
-description = "A small web reader for chapters of digitised gazetteers, served from a read-only SQLite store."
+description = "A small web reader for sections of digitised gazetteers, served from a read-only SQLite store."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
